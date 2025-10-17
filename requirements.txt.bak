@@ -1,0 +1,12 @@
+requests
+websocket-client
+requests
+pytest
+pymongo
+flask
+typing
+future
+futures
+pathlib2
+elastic-apm[flask]
+psutil
