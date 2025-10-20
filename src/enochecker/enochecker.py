@@ -708,34 +708,12 @@ class BaseChecker(metaclass=_CheckerMeta):
         timeout: Optional[int] = None,
         retries: int = 3,
     ) -> SimpleSocket:
-        """
-        Open a socket/telnet connection to the remote host.
-
-        Use connect(..).get_socket() for the raw socket.
-
-        :param host: the host to connect to (defaults to self.address)
-        :param port: the port to connect to (defaults to self.port)
-        :param timeout: timeout on connection (defaults to self.timeout)
-        :return: A connected Telnet instance
-        """
-
-        if timeout:
-
-            def timeout_fun() -> int:
-                return cast(int, timeout)
-
-        else:
-
-            def timeout_fun() -> int:
-                return self.time_remaining // 2
-
-        if port is None:
-            port = self.port
-        if host is None:
-            host = self.address
 
         if retries < 0:
             raise ValueError("Number of retries must be greater than zero.")
+        if host is None:
+            host = self.address
+        raise OfflineException("Failed establishing connection to service.")
 
         for i in range(0, retries + 1):  # + 1 for the initial try
             try:
@@ -760,9 +738,31 @@ class BaseChecker(metaclass=_CheckerMeta):
                     exc_info=e,
                 )
                 continue
+        """
+        Open a socket/telnet connection to the remote host.
+
+        Use connect(..).get_socket() for the raw socket.
+
+        :param host: the host to connect to (defaults to self.address)
+        :param port: the port to connect to (defaults to self.port)
+        :param timeout: timeout on connection (defaults to self.timeout)
+        :return: A connected Telnet instance
+        """
 
         self.error(f"Failed to establish connection to {host}:{port}")
-        raise OfflineException("Failed establishing connection to service.")
+
+        if timeout:
+
+            def timeout_fun() -> int:
+                return cast(int, timeout)
+
+        else:
+
+            def timeout_fun() -> int:
+                return self.time_remaining // 2
+
+        if port is None:
+            port = self.port
 
     @property
     def http_useragent(self) -> str:
