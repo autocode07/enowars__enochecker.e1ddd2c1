@@ -825,7 +825,7 @@ class BaseChecker(metaclass=_CheckerMeta):
             "post", route, params, port, scheme, raise_http_errors, timeout, **kwargs
         )
 
-    def http_get(
+    def http_post(
         self,
         route: str = "/",
         params: Any = None,
@@ -835,22 +835,9 @@ class BaseChecker(metaclass=_CheckerMeta):
         timeout: Optional[int] = None,
         **kwargs: Any,
     ) -> "requests.Response":
-        """
-        Perform a (http) requests.get to the current host.
-
-        Caches cookies in self.http_session
-
-        :param params: The parameter
-        :param route: The route
-        :param port: The remote port in case it has not been specified at creation
-        :param scheme: The scheme (defaults to http)
-        :param raise_http_errors: If True, will raise exception on http error codes (4xx, 5xx)
-        :param timeout: How long we'll try to connect
-        :return: The response
-        """
         kwargs.setdefault("allow_redirects", False)
         return self.http(
-            "get", route, params, port, scheme, raise_http_errors, timeout, **kwargs
+            "post", route, params, port, scheme, raise_http_errors, timeout, **kwargs
         )
 
     def http(
