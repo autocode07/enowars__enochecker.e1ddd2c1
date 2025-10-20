@@ -204,8 +204,6 @@ class _CheckerMeta(ABCMeta):
         :param bases: Bases classes this class inherits from.
         :param clsdict: Contents of this class (.__dict__)
         """
-        if len(cls.mro()) > 2:  # 1==BaseChecker
-            cls.service: Flask = init_service(cast(Type[BaseChecker], cls))
         super().__init__(name, bases, clsdict)
 
 
