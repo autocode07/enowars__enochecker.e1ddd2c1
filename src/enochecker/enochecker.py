@@ -412,82 +412,6 @@ class BaseChecker(metaclass=_CheckerMeta):
 
         return getattr(self, snake_caseify(method))()
 
-    def run(self, method: Optional[str] = None) -> CheckerResult:
-        """
-        Execute the checker and catch errors along the way.
-
-        :param method: When calling run, you may call a different method than the one passed on Checker creation
-                        using this optional param.
-        :return: A CheckerResult as a representation of the CheckerResult response as definded in the Spec.
-        """
-        if method is None:
-            method = self.method
-
-        try:
-            ret = self._run_method(method)
-            if ret is not None:
-                if not Result.is_valid(ret):
-                    self.error(
-                        "Illegal return value from {}: {}".format(self.method, ret)
-                    )
-                    return CheckerResult(
-                        Result.INTERNAL_ERROR
-                    )  # , "Illegal return value from {}: {}".format(self.method, ret)
-
-                # Better wrap this, in case somebody returns raw ints (?)
-                ret = Result(ret)
-                self.info("Checker [{}] resulted in {}".format(self.method, ret.name))
-                return CheckerResult(ret)
-
-            # Returned Normally
-            self.info("Checker [{}] executed successfully!".format(self.method))
-            return CheckerResult(Result.OK)
-
-        except EnoException as eno:
-            stacktrace = "".join(
-                traceback.format_exception(None, eno, eno.__traceback__)
-            )
-            self.info(
-                "Checker[{}] result: {}({})".format(
-                    self.method, eno.result.name, stacktrace
-                ),
-                exc_info=eno,
-            )
-            return CheckerResult.from_exception(eno)  # , eno.message
-        except self.requests.HTTPError as ex:
-            self.info("Service returned HTTP Errorcode [{}].".format(ex), exc_info=ex)
-            return CheckerResult(Result.MUMBLE, "Service returned HTTP Error",)
-        except EOFError as ex:
-            self.info("Service returned EOF error [{}].".format(ex), exc_info=ex)
-            return CheckerResult(
-                Result.MUMBLE, "Service returned EOF while reading response."
-            )
-        except (
-            self.requests.ConnectionError,  # requests
-            self.requests.exceptions.ConnectTimeout,  # requests
-            TimeoutError,
-            socket.timeout,
-            ConnectionError,
-            OSError,
-            ConnectionAbortedError,
-        ) as ex:
-            self.info(
-                "Error in connection to service occurred: {}\n".format(ex), exc_info=ex
-            )
-            return CheckerResult(
-                Result.OFFLINE, message="Error in connection to service occured"
-            )  # , ex.message
-        except Exception as ex:
-            stacktrace = "".join(traceback.format_exception(None, ex, ex.__traceback__))
-            self.error(
-                "Unhandled checker error occurred: {}\n".format(stacktrace), exc_info=ex
-            )
-            return CheckerResult.from_exception(ex)  # , ex.message
-        finally:
-            for db in self._active_dbs.values():
-                # A bit of cleanup :)
-                db.persist()
-
     @abstractmethod
     def putflag(self) -> Optional[Result]:
         """
@@ -656,17 +580,6 @@ class BaseChecker(metaclass=_CheckerMeta):
         """
         return self.db("global")
 
-    @property
-    def team_db(
-        self,
-    ) -> Union[NoSqlDict, StoredDict]:  # TODO: use a common supertype for all backends
-        """
-        Return the database for the current team.
-
-        :return: The team local db
-        """
-        return self.get_team_db()
-
     def get_team_db(
         self, team: Optional[str] = None
     ) -> Union[NoSqlDict, StoredDict]:  # TODO: use a common supertype for all backends
@@ -796,34 +709,6 @@ class BaseChecker(metaclass=_CheckerMeta):
         new_agent = random_useragent()
         self.http_useragent = new_agent
         return new_agent
-
-    def http_post(
-        self,
-        route: str = "/",
-        params: Any = None,
-        port: Optional[int] = None,
-        scheme: str = "http",
-        raise_http_errors: bool = False,
-        timeout: Optional[int] = None,
-        **kwargs: Any,
-    ) -> "requests.Response":
-        """
-        Perform a (http) requests.post to the current host.
-
-        Caches cookies in self.http_session
-
-        :param params: The parameter
-        :param route: The route
-        :param port: The remote port in case it has not been specified at creation
-        :param scheme: The scheme (defaults to http)
-        :param raise_http_errors: If True, will raise exception on http error codes (4xx, 5xx)
-        :param timeout: How long we'll try to connect
-        :return: The response
-        """
-        kwargs.setdefault("allow_redirects", False)
-        return self.http(
-            "post", route, params, port, scheme, raise_http_errors, timeout, **kwargs
-        )
 
     def http_get(
         self,
