@@ -737,30 +737,6 @@ class BaseChecker(metaclass=_CheckerMeta):
         if retries < 0:
             raise ValueError("Number of retries must be greater than zero.")
 
-        for i in range(0, retries + 1):  # + 1 for the initial try
-            try:
-
-                timeout = timeout_fun()
-                self.debug(
-                    "Opening socket to {}:{} (timeout {} secs).".format(
-                        host, port, timeout
-                    )
-                )
-                return SimpleSocket(
-                    host,
-                    port,
-                    timeout=timeout,
-                    logger=self.logger,
-                    timeout_fun=timeout_fun,
-                )
-
-            except Exception as e:
-                self.warning(
-                    f"Failed to establish connection to {host}:{port}, Try #{i+1} of {retries+1} ",
-                    exc_info=e,
-                )
-                continue
-
         self.error(f"Failed to establish connection to {host}:{port}")
         raise OfflineException("Failed establishing connection to service.")
 
